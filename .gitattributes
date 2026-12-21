@@ -2,7 +2,7 @@
 Makefile text eol=lf
 
 # Application source and tests are Java.
-*.java linguist-language=Java linguist-detectable
+*.java linguist-language=Java linguist-detectable=true -linguist-vendored -linguist-generated
 
 # Exclude auxiliary documentation, deployment and testing tools from language statistics.
 docs/** linguist-documentation
