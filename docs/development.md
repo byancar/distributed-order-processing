@@ -47,7 +47,7 @@ git tag -a v0.1.0 -m "Release v0.1.0"
 git push origin v0.1.0
 ```
 
-The Release workflow validates the version and runs the CI verification job, including integration tests, smoke tests and the database audit. It then publishes a versioned container image to GitHub Container Registry (GHCR) and creates a GitHub Release with the four executable JARs and SHA256SUMS.
+The Release workflow validates the version and runs the CI verification job, including integration tests, smoke tests and the database audit. It packages the verified container image, attempts publication to GHCR and creates a GitHub Release with four executable JARs, a Linux amd64 Docker image archive and SHA256SUMS. The archived image remains available if the registry upload fails.
 
 To run an available release image, check out the corresponding tag and use its image with Compose.
 
@@ -60,4 +60,12 @@ docker compose up --no-build -d --wait orders inventory shipping carrier prometh
 
 New GHCR packages initially have private visibility. The package owner can enable public downloads in the package settings. Alternatively, sign in to GHCR with an account and token authorized to read the package. The tagged source remains buildable with the usual Compose command.
 
-Verify downloaded JARs using `sha256sum -c SHA256SUMS`. Keep the Docker image tied to its release tag and digest. Update the changelog and all Maven versions before the next release.
+The attached image archive also supports running a release without registry access. Download it and SHA256SUMS from the release page.
+
+```sh
+docker load --input distributed-order-processing-v0.1.0-linux-amd64.tar.gz
+export APP_IMAGE=distributed-order-processing:v0.1.0
+docker compose up --no-build -d --wait orders inventory shipping carrier prometheus
+```
+
+Verify downloaded assets using `sha256sum -c SHA256SUMS` in the download directory. Keep the Docker image tied to its release tag and digest. Update the changelog and all Maven versions before the next release.

@@ -20,6 +20,7 @@ FROM build AS package
 RUN mvn -B -q dependency:copy -N -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.21.0 -DoutputDirectory=/otel
 
 FROM eclipse-temurin:25-jre AS runtime
+LABEL org.opencontainers.image.source="https://github.com/byancar/distributed-order-processing"
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=package /workspace/orders/target/orders.jar orders.jar

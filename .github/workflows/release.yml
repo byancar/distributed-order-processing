@@ -46,13 +46,15 @@ jobs:
           fi
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME" >> "$GITHUB_ENV"
           echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
-      - name: Build release container
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-image
+          path: dist
+      - name: Load the tested release container
         run: |
-          docker build --file docker/app/Dockerfile --target runtime \
-            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.version=$VERSION" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --tag "$IMAGE" .
+          set -euo pipefail
+          docker load --input "dist/distributed-order-processing-$GITHUB_REF_NAME-linux-amd64.tar.gz"
+          docker tag "distributed-order-processing:$GITHUB_REF_NAME" "$IMAGE"
       - name: Export JARs from the container
         run: |
           set -euo pipefail
@@ -61,8 +63,10 @@ jobs:
           for service in orders inventory shipping carrier; do
             docker cp "$container:/app/$service.jar" "dist/$service-$VERSION.jar"
           done
-          (cd dist && sha256sum ./*.jar > SHA256SUMS)
+          (cd dist && sha256sum ./*.jar ./*.tar.gz > SHA256SUMS)
       - name: Publish image to GHCR
+        id: ghcr
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -70,8 +74,17 @@ jobs:
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE"
           digest=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
-          printf '\n## Artifacts\n\n- Docker image %s\n- Image digest %s\n\nFour executable JARs and SHA256SUMS are attached.\n' "$IMAGE" "$digest" >> dist/release-notes.md
+          printf '\n## Container registry\n\n- Docker image %s\n- Image digest %s\n' "$IMAGE" "$digest" >> dist/release-notes.md
           docker logout ghcr.io
+      - name: Document release downloads
+        env:
+          GHCR_OUTCOME: ${{ steps.ghcr.outcome }}
+        run: |
+          if [ "$GHCR_OUTCOME" != success ]; then
+            echo "::warning::GHCR publication failed. The verified Docker image is attached to the release."
+            printf '\nThe container registry upload did not complete. Use the Docker image archive below.\n' >> dist/release-notes.md
+          fi
+          printf '\n## Artifacts\n\n- Four executable JARs\n- Versioned Linux amd64 Docker image archive\n- SHA256SUMS\n\nLoad the attached image using docker load. Set APP_IMAGE to distributed-order-processing:%s before running Docker Compose with --no-build.\n' "$GITHUB_REF_NAME" >> dist/release-notes.md
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -81,5 +94,5 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
               --title "$GITHUB_REF_NAME" --notes-file dist/release-notes.md
           fi
-          gh release upload "$GITHUB_REF_NAME" dist/*.jar dist/SHA256SUMS --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/*.jar dist/*.tar.gz dist/SHA256SUMS --clobber
           gh release edit "$GITHUB_REF_NAME" --notes-file dist/release-notes.md --draft=false
