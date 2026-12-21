@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Reuse the container image verified by CI in the release workflow, avoiding a second build.
+- Attach a portable Docker image archive and SHA-256 checksums to each release. Continue publication if GHCR access fails.
+- Configure GitHub Linguist to identify Java application code and exclude auxiliary tooling from the language breakdown.
+
 ## 0.1.0
 
 First functional release of the warehouse dispatch system.

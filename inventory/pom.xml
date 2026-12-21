@@ -3,7 +3,7 @@
     <parent>
         <groupId>com.logistics</groupId>
         <artifactId>distributed-order-processing</artifactId>
-        <version>0.1.0</version>
+        <version>0.1.1</version>
     </parent>
     <artifactId>inventory</artifactId>
     <dependencies>

@@ -1,2 +1,14 @@
 *.sh text eol=lf
 Makefile text eol=lf
+
+# Application source and tests are Java.
+*.java linguist-language=Java linguist-detectable
+
+# Exclude auxiliary documentation, deployment and testing tools from language statistics.
+docs/** linguist-documentation
+*.md linguist-documentation
+.github/** -linguist-detectable
+docker/** -linguist-detectable
+performance/** -linguist-detectable
+tools/** -linguist-detectable
+Makefile -linguist-detectable

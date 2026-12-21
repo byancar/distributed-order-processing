@@ -37,14 +37,14 @@ Keep keys outside the checkout. Run docs-check after updates. Agents require no 
 
 ## Releases
 
-The first release is version 0.1.0. Releases follow semantic versioning. A tag such as v0.1.0 must match the version in the root Maven POM, module parents and CHANGELOG.md.
+Releases follow semantic versioning. A tag such as v0.1.1 must match the version in the root Maven POM, module parents and CHANGELOG.md.
 
-Check the version locally using `make release-check TAG=v0.1.0` or the equivalent Docker command. Push an annotated tag after reviewing and committing the version changes.
+Check the version locally using `make release-check TAG=v0.1.1` or the equivalent Docker command. Push an annotated tag after reviewing and committing the version changes.
 
 ```sh
-docker compose run --rm --build --entrypoint python docs-check tools/release.py v0.1.0
-git tag -a v0.1.0 -m "Release v0.1.0"
-git push origin v0.1.0
+docker compose run --rm --build --entrypoint python docs-check tools/release.py v0.1.1
+git tag -a v0.1.1 -m "Release v0.1.1"
+git push origin v0.1.1
 ```
 
 The Release workflow validates the version and runs the CI verification job, including integration tests, smoke tests and the database audit. It packages the verified container image, attempts publication to GHCR and creates a GitHub Release with four executable JARs, a Linux amd64 Docker image archive and SHA256SUMS. The archived image remains available if the registry upload fails.
@@ -52,8 +52,8 @@ The Release workflow validates the version and runs the CI verification job, inc
 To run an available release image, check out the corresponding tag and use its image with Compose.
 
 ```sh
-git checkout v0.1.0
-export APP_IMAGE=ghcr.io/byancar/distributed-order-processing:v0.1.0
+git checkout v0.1.1
+export APP_IMAGE=ghcr.io/byancar/distributed-order-processing:v0.1.1
 docker compose pull orders inventory shipping carrier
 docker compose up --no-build -d --wait orders inventory shipping carrier prometheus
 ```
@@ -63,8 +63,8 @@ New GHCR packages initially have private visibility. The package owner can enabl
 The attached image archive also supports running a release without registry access. Download it and SHA256SUMS from the release page.
 
 ```sh
-docker load --input distributed-order-processing-v0.1.0-linux-amd64.tar.gz
-export APP_IMAGE=distributed-order-processing:v0.1.0
+docker load --input distributed-order-processing-v0.1.1-linux-amd64.tar.gz
+export APP_IMAGE=distributed-order-processing:v0.1.1
 docker compose up --no-build -d --wait orders inventory shipping carrier prometheus
 ```
 
