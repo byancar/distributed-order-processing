@@ -6,3 +6,6 @@ site/*
 !site/.gitkeep
 __pycache__/
 *.log
+**/target/
+performance/results/*
+!performance/results/.gitkeep

@@ -1,65 +1,81 @@
 # Distributed Order Processing
 
-**Documentation and tooling only.** The proposed Java 25 and Spring Boot services cover order acceptance through warehouse dispatch. The documentation runs independently of application infrastructure.
+A distributed logistics system for order acceptance, warehouse inventory reservation and shipment dispatch.
 
-## Run with Docker Compose
+**Stack** — Java 25, Spring Boot, Kafka, PostgreSQL, Redis, Flyway, OpenTelemetry, Testcontainers, k6 and Docker Compose.
 
-Use Docker Compose v2 with Linux containers. No host language runtimes or AI credentials are required for preview or validation.
+## Run
 
-```sh
-docker compose up --build
-```
-
-Open [localhost:8000](http://localhost:8000). Stop with `docker compose down`.
+Docker Engine with Compose v2 or later and Linux containers is required.
 
 ```sh
-docker compose run --rm --build docs-check check
-docker compose run --rm --build docs-check build
+docker compose up --build -d --wait
 ```
 
-For AI-assisted updates, see [account login and API mode](docs/development/ai-agents.md). After login, use `docker compose run --rm --build codex update` or `make docs-update AGENT=claude`. Review the diff before committing.
+On Windows with Docker in Ubuntu on WSL, run the commands from the repository directory in Ubuntu.
 
-## Proposed design
+| Address | Purpose |
+| --- | --- |
+| http://localhost:8080 | Orders API |
+| http://localhost:8081/inventory | Stock |
+| http://localhost:8083 | Carrier simulator |
+| http://localhost:8000 | Documentation |
+| http://localhost:16686 | Jaeger |
+| http://localhost:9090 | Prometheus |
+
+## Submit an order
+
+```sh
+curl -i http://localhost:8080/orders \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: example-001' \
+  -d '{"items":[{"sku":"BOX","quantity":1}],"destination":"DEPOT-4"}'
+```
+
+Returns HTTP 202 and an order ID. Poll `GET /orders/{orderId}` until it reaches DISPATCHED, REJECTED, CANCELLED or MANUAL_REVIEW.
+
+Use destination `REFUSE` for compensation or `LOST_RESPONSE` for carrier reconciliation. Seeded SKU `LAST_UNIT` has one available unit.
+
+## Architecture
 
 ```mermaid
 flowchart LR
     Client --> Orders
+    Orders --> Redis
+    Orders --> O[(Orders DB)]
     Orders <--> Kafka
     Kafka <--> Inventory
     Kafka <--> Shipping
-    Shipping --> Carrier
+    Inventory --> I[(Inventory DB)]
+    Shipping --> S[(Shipping DB)]
+    Shipping --> Carrier[Carrier simulator]
+    Carrier --> C[(Carrier DB)]
 ```
 
-Orders coordinates a Saga. Each service owns its PostgreSQL data and publishes through a transactional outbox. Redis caches status. Kafka carries commands and outcomes.
+Orders orchestrates the Saga through Kafka. The transactional outbox and durable consumer receipts protect state changes. Inventory uses ordered row locks and conditional updates. Shipping reconciles uncertain external outcomes before releasing inventory.
 
-- [Architecture](docs/architecture/system-overview.md) and [decision records](docs/decisions/)
-- [Concurrent reservations](docs/reliability/concurrency.md) and [eventual consistency](docs/reliability/eventual-consistency.md)
-- [Recovery](docs/reliability/failure-recovery.md) and [dead letter replay](docs/reliability/retry-and-dlq.md)
-- [k6 smoke checks](docs/testing/smoke-testing.md) and [load profiles](docs/testing/load-testing.md)
-- [Docker and Make commands](docs/development/docker-environment.md)
+## Test
 
-This project explores how to process orders across multiple services and track
-the outcome of each order.
+```sh
+docker compose run --rm --build tests
+docker compose run --rm smoke
+docker compose run --rm load --summary-export=/results/summary.json
+docker compose exec -T postgres sh /reconcile.sh
+docker compose run --rm --build docs-check check
+```
 
-**Status** — Planning and documentation only. The workflow below is a proposal.
-No services, APIs, or infrastructure have been implemented.
+Make equivalents are `make test`, `make test-smoke`, `make test-load` and `make docs-check`. Run `make help` for all commands.
 
-## Proposed order flow
+Stop using `docker compose down`. Adding `-v` deletes local data and agent sessions as well.
 
-1. A client submits an order and receives an identifier to track its progress.
-2. The system coordinates the steps required to fulfill the order.
-3. The client can use the identifier to check the current status and final outcome.
+## Documentation
 
-## Scenarios to clarify
+- [Architecture and Saga](docs/architecture.md)
+- [Concurrency and failure recovery](docs/reliability.md)
+- [API and event contracts](docs/contracts.md)
+- [Tests and performance](docs/testing.md)
+- [Observability and operations](docs/operations.md)
+- [Docker and documentation maintenance](docs/development.md)
+- [Architecture decision records](docs/decisions/)
 
-| Scenario | Question |
-| --- | --- |
-| A client retries after losing the submission response. | How should the system recognize a duplicate order? |
-| A request to a service times out. | How can the system determine whether the operation succeeded before retrying? |
-| An early step succeeds and a later step fails. | Which actions should be reversed, and when should a person intervene? |
-
-## Proposed answers
-
-- [Client idempotency and order validation](docs/contracts/rest-api.md)
-- [Carrier reconciliation and inventory release](docs/architecture/saga-orchestration.md)
-- [Message contracts](docs/contracts/messaging.md)
+This development environment uses a single warehouse, simulated carrier, unauthenticated API and local database credentials. Performance goals require controlled measurements.

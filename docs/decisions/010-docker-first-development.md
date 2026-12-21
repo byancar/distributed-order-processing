@@ -1,6 +1,6 @@
 # ADR 010 — Docker-first tooling
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

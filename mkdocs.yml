@@ -11,6 +11,25 @@ theme:
       primary: indigo
       toggle: { icon: material/weather-sunny, name: Light mode }
 plugins: [search]
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Reliability: reliability.md
+  - Contracts: contracts.md
+  - Testing: testing.md
+  - Operations: operations.md
+  - Development: development.md
+  - Decisions:
+      - decisions/001-microservices.md
+      - decisions/002-kafka-messaging.md
+      - decisions/003-database-per-service.md
+      - decisions/004-transactional-outbox.md
+      - decisions/005-saga-orchestration.md
+      - decisions/006-concurrency-control.md
+      - decisions/007-idempotency.md
+      - decisions/008-redis-caching.md
+      - decisions/009-performance-testing.md
+      - decisions/010-docker-first-development.md
 markdown_extensions:
   - pymdownx.superfences:
       custom_fences:

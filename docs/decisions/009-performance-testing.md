@@ -1,6 +1,6 @@
 # ADR 009 — Performance testing
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

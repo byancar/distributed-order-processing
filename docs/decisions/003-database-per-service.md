@@ -1,6 +1,6 @@
 # ADR 003 — Database ownership
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

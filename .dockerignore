@@ -2,3 +2,5 @@
 .env*
 .localtest
 site
+**/target
+performance/results

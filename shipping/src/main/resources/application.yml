@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: shipping
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/shipping}
+    username: ${DATABASE_USER:shipping}
+    password: ${DATABASE_PASSWORD:local-shipping}
+  flyway:
+    locations: classpath:db/migration,classpath:db/messaging
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: shipping
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+        max.block.ms: 5000
+    listener:
+      ack-mode: record
+      concurrency: 3
+  task:
+    scheduling:
+      pool:
+        size: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

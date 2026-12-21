@@ -1,6 +1,6 @@
 # ADR 006 — Inventory contention
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

@@ -1,6 +1,6 @@
 # ADR 002 — Kafka messaging
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

@@ -1,6 +1,6 @@
 # ADR 008 — Order status cache
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

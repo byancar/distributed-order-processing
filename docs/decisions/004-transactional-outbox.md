@@ -1,6 +1,6 @@
 # ADR 004 — Transactional outbox
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

@@ -1,6 +1,6 @@
 # ADR 005 — Saga coordination
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

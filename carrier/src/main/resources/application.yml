@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: carrier
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/carrier}
+    username: ${DATABASE_USER:carrier}
+    password: ${DATABASE_PASSWORD:local-carrier}
+  flyway:
+    locations: classpath:db/migration
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

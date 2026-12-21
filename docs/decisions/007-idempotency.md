@@ -1,6 +1,6 @@
 # ADR 007 — Durable deduplication
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 

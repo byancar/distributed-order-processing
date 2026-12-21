@@ -1,6 +1,6 @@
 # ADR 001 — Independent ownership
 
-**Proposed**
+**Accepted**
 
 ## Context and decision
 
