@@ -1,29 +1,71 @@
 # Distributed Order Processing
 
-A distributed logistics system for order acceptance, warehouse inventory reservation and shipment dispatch.
+A distributed order processing system for logistics, covering order acceptance, warehouse inventory reservation and shipment dispatch with an orchestrated Saga.
 
-**Stack** — Java 25, Spring Boot, Kafka, PostgreSQL, Redis, Flyway, OpenTelemetry, Testcontainers, k6 and Docker Compose.
+## Implemented features
 
-## Run
+- Three Java 25 / Spring Boot 3.5 microservices and a persistent carrier simulator.
+- Kafka 4.0 for asynchronous commands and events, PostgreSQL 17 for service-owned data, and Redis 7.4 for status caching.
+- Transactional Outbox, durable idempotency, atomic stock reservations and Saga compensation.
+- Retry with exponential backoff and jitter, Dead Letter Queues (DLQ), and carrier reconciliation after uncertain responses.
+- Flyway migrations, OpenTelemetry traces, Jaeger and Prometheus metrics.
+- JUnit, Testcontainers, Grafana k6 smoke and load tests, GitHub Actions CI, and a Docker/Makefile workflow.
 
-Docker Engine with Compose v2 or later and Linux containers is required.
+## Minimum requirements
+
+| Resource | Estimated minimum for local development | Recommended |
+| --- | --- | --- |
+| CPU available to Docker | 4 logical cores | 8+ logical cores |
+| RAM available to Docker | 8 GB | 12–16 GB for integration and load tests |
+| Free disk space for Docker | 30 GB | 50 GB for build cache, images and test data |
+| Platform | 64-bit Linux containers (x86-64 verified) | Linux or Windows with WSL2 |
+
+These are local development sizing estimates. The initial full verification used WSL2 with 16 logical CPUs and approximately 8 GB available to Docker. Performance at the estimated minimum remains unmeasured.
+
+- Docker Engine with the Docker Compose plugin supporting `up --wait`, or Docker Desktop in Linux container mode.
+- Git to clone the repository, and internet access for the initial image and dependency downloads.
+- Available local ports 8000, 8080–8083, 9090 and 16686.
+
+Docker supplies Java, Maven, PostgreSQL, Kafka, Redis, k6 and Python. GNU Make and an HTTP client such as curl are optional host tools.
+
+## Quick start
+
+Clone the repository and start the complete environment.
 
 ```sh
-docker compose up --build -d --wait
+git clone https://github.com/byancar/distributed-order-processing.git
+cd distributed-order-processing
+docker compose up --build -d --wait --wait-timeout 240
+docker compose ps
 ```
 
-On Windows with Docker in Ubuntu on WSL, run the commands from the repository directory in Ubuntu.
+The first build downloads images and dependencies. Flyway initializes the databases and seeds inventory automatically. Wait until the application services are healthy.
+
+On Windows with Docker Engine in Ubuntu on WSL2, open the Ubuntu terminal and run the commands there. If using Docker Desktop, start it before running Compose.
 
 | Address | Purpose |
 | --- | --- |
-| http://localhost:8080 | Orders API |
-| http://localhost:8081/inventory | Stock |
+| http://localhost:8080/orders | Orders API (POST) |
+| http://localhost:8080/actuator/health/readiness | Orders readiness |
+| http://localhost:8081/inventory | Available stock |
+| http://localhost:8082/actuator/health/readiness | Shipping readiness |
 | http://localhost:8083 | Carrier simulator |
 | http://localhost:8000 | Documentation |
 | http://localhost:16686 | Jaeger |
 | http://localhost:9090 | Prometheus |
 
+Use these commands to inspect logs or stop the environment.
+
+```sh
+docker compose logs -f orders inventory shipping
+docker compose down
+```
+
+Volumes preserve PostgreSQL and Kafka data between runs. Adding `-v` to `docker compose down` deletes local data and agent sessions.
+
 ## Submit an order
+
+Run from a Bash or WSL shell.
 
 ```sh
 curl -i http://localhost:8080/orders \
@@ -32,9 +74,24 @@ curl -i http://localhost:8080/orders \
   -d '{"items":[{"sku":"BOX","quantity":1}],"destination":"DEPOT-4"}'
 ```
 
-Returns HTTP 202 and an order ID. Poll `GET /orders/{orderId}` until it reaches DISPATCHED, REJECTED, CANCELLED or MANUAL_REVIEW.
+The API returns HTTP 202 with an order ID. Copy that UUID into the variable below and poll the status.
 
-Use destination `REFUSE` for compensation or `LOST_RESPONSE` for carrier reconciliation. Seeded SKU `LAST_UNIT` has one available unit.
+```sh
+ORDER_ID='replace-with-returned-uuid'
+curl "http://localhost:8080/orders/$ORDER_ID"
+```
+
+The order reaches `DISPATCHED` on success, `REJECTED` for insufficient inventory, or `CANCELLED` after carrier refusal and compensation. An unresolved carrier outcome enters `MANUAL_REVIEW` and reconciliation continues automatically. Repeated submissions with the same idempotency key and equivalent payload return the original order ID.
+
+| Scenario | Request |
+| --- | --- |
+| Successful dispatch | SKU `BOX`, destination `DEPOT-4` |
+| Insufficient inventory | SKU `NON_EXISTENT_SKU` |
+| Concurrent reservations | SKU `LAST_UNIT` with one seeded unit |
+| Compensation | Destination `REFUSE` |
+| Carrier timeout recovery | Destination `LOST_RESPONSE` |
+
+Use a fresh idempotency key for each independent scenario.
 
 ## Architecture
 
@@ -54,19 +111,45 @@ flowchart LR
 
 Orders orchestrates the Saga through Kafka. The transactional outbox and durable consumer receipts protect state changes. Inventory uses ordered row locks and conditional updates. Shipping reconciles uncertain external outcomes before releasing inventory.
 
-## Test
+| Module | Responsibility |
+| --- | --- |
+| `orders/` | REST API, order lifecycle, Saga orchestration and Redis cache |
+| `inventory/` | Stock quantities, reservations, consumption and release |
+| `shipping/` | Durable dispatch jobs, retries and carrier reconciliation |
+| `carrier/` | Simulated carrier with persistent idempotent shipment references |
+| `messaging/` | Shared event envelope, outbox relay, consumer deduplication and DLQ configuration |
+
+Each application owns its PostgreSQL database and role within the local PostgreSQL instance.
+
+## Tests and validation
 
 ```sh
 docker compose run --rm --build tests
 docker compose run --rm smoke
-docker compose run --rm load --summary-export=/results/summary.json
+docker compose run --rm -e PROFILE=quick load --summary-export=/results/quick.json
 docker compose exec -T postgres sh /reconcile.sh
 docker compose run --rm --build docs-check check
 ```
 
-Make equivalents are `make test`, `make test-smoke`, `make test-load` and `make docs-check`. Run `make help` for all commands.
+The integration tests use Testcontainers with access to the local Docker socket. The quick load profile runs five virtual users for 30 seconds. Reports are saved under `performance/results/`. The following command runs the ten-minute normal-load profile.
 
-Stop using `docker compose down`. Adding `-v` deletes local data and agent sessions as well.
+```sh
+docker compose run --rm -e PROFILE=normal load --summary-export=/results/summary.json
+```
+
+Make equivalents include `make up`, `make test`, `make test-smoke`, `make test-load`, `make audit` and `make docs-check`. Run `make help` for all commands.
+
+### Initial validation
+
+| Check | Result |
+| --- | --- |
+| Unit and Testcontainers tests | Passed |
+| Smoke test | 22/22 checks passed |
+| Quick k6 profile | 199 orders, zero HTTP failures, 776 ms end-to-end p95 |
+| Kafka, Redis and carrier interruption drills | Recovered successfully |
+| Post-test database audit | 206 orders reconciled, stock conserved |
+
+Results are from the initial local WSL2 run. See the [testing strategy](docs/testing.md) for workload profiles and performance targets.
 
 ## Documentation
 
@@ -78,4 +161,4 @@ Stop using `docker compose down`. Adding `-v` deletes local data and agent sessi
 - [Docker and documentation maintenance](docs/development.md)
 - [Architecture decision records](docs/decisions/)
 
-This development environment uses a single warehouse, simulated carrier, unauthenticated API and local database credentials. Performance goals require controlled measurements.
+The demo uses a single warehouse, simulated carrier, local database credentials and an unauthenticated API.
