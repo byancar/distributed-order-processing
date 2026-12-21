@@ -9,7 +9,7 @@ docker compose exec -T postgres sh /reconcile.sh
 
 JUnit and Mockito exercise input rules and carrier reconciliation. Testcontainers exercise PostgreSQL, Kafka and Redis, concurrent keys, last-unit contention, multi-line rejection, duplicate delivery, DLQ and shipping retries. The tests container requires a Docker socket.
 
-The k6 smoke suite checks readiness, dispatch, duplicate submission, insufficient stock, compensation, lost carrier response and key conflicts. It uses one workflow iteration with a two-minute deadline.
+The k6 smoke suite checks readiness, dispatch, duplicate submission, insufficient stock, compensation, lost carrier response and key conflicts. It uses one workflow iteration with a three-minute deadline and waits up to 60 seconds for each order outcome to allow Kafka consumer groups to recover after restart.
 
 | Profile | VUs | Duration |
 | --- | ---: | --- |

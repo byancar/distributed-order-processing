@@ -153,6 +153,7 @@ Results are from the initial local WSL2 run. See the [testing strategy](docs/tes
 
 ## Documentation
 
+- [Releases](https://github.com/byancar/distributed-order-processing/releases) and [changelog](CHANGELOG.md)
 - [Architecture and Saga](docs/architecture.md)
 - [Concurrency and failure recovery](docs/reliability.md)
 - [API and event contracts](docs/contracts.md)

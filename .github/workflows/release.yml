@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Maven version and changelog
+        run: python3 tools/release.py "$GITHUB_REF_NAME"
+
+  verify:
+    needs: validate-version
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare versioned release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 tools/release.py "$GITHUB_REF_NAME" --notes dist/release-notes.md
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
+            if [ "$draft" = false ]; then
+              echo "Release $GITHUB_REF_NAME is already published."
+              exit 1
+            fi
+          fi
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Build release container
+        run: |
+          docker build --file docker/app/Dockerfile --target runtime \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE" .
+      - name: Export JARs from the container
+        run: |
+          set -euo pipefail
+          container=$(docker create "$IMAGE")
+          trap 'docker rm "$container" >/dev/null' EXIT
+          for service in orders inventory shipping carrier; do
+            docker cp "$container:/app/$service.jar" "dist/$service-$VERSION.jar"
+          done
+          (cd dist && sha256sum ./*.jar > SHA256SUMS)
+      - name: Publish image to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          digest=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
+          printf '\n## Artifacts\n\n- Docker image %s\n- Image digest %s\n\nFour executable JARs and SHA256SUMS are attached.\n' "$IMAGE" "$digest" >> dist/release-notes.md
+          docker logout ghcr.io
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+              --title "$GITHUB_REF_NAME" --notes-file dist/release-notes.md
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist/*.jar dist/SHA256SUMS --clobber
+          gh release edit "$GITHUB_REF_NAME" --notes-file dist/release-notes.md --draft=false

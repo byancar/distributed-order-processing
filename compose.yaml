@@ -18,7 +18,7 @@ x-agent: &agent
     - ./mkdocs.yml:/project/mkdocs.yml
 
 x-application: &application
-  image: distributed-order-processing:local
+  image: "${APP_IMAGE:-distributed-order-processing:local}"
   build:
     context: .
     dockerfile: docker/app/Dockerfile

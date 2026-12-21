@@ -22,10 +22,10 @@ RUN mvn -B -q dependency:copy -N -Dartifact=io.opentelemetry.javaagent:opentelem
 FROM eclipse-temurin:25-jre AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=package /workspace/orders/target/orders-0.1.0-SNAPSHOT.jar orders.jar
-COPY --from=package /workspace/inventory/target/inventory-0.1.0-SNAPSHOT.jar inventory.jar
-COPY --from=package /workspace/shipping/target/shipping-0.1.0-SNAPSHOT.jar shipping.jar
-COPY --from=package /workspace/carrier/target/carrier-0.1.0-SNAPSHOT.jar carrier.jar
+COPY --from=package /workspace/orders/target/orders.jar orders.jar
+COPY --from=package /workspace/inventory/target/inventory.jar inventory.jar
+COPY --from=package /workspace/shipping/target/shipping.jar shipping.jar
+COPY --from=package /workspace/carrier/target/carrier.jar carrier.jar
 COPY --from=package /otel/opentelemetry-javaagent-2.21.0.jar otel.jar
 USER 1000:1000
 EXPOSE 8080

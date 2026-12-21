@@ -3,8 +3,8 @@ import { check, fail } from 'k6';
 import { orders, inventory, carrier, key, submit, awaitOrder, poll } from './common.js';
 
 export const options = {
-    scenarios: { smoke: { executor: 'shared-iterations', vus: 1, iterations: 1, maxDuration: '2m' } },
-    thresholds: { checks: ['rate==1'], http_req_failed: ['rate==0'] },
+    scenarios: { smoke: { executor: 'shared-iterations', vus: 1, iterations: 1, maxDuration: '3m' } },
+    thresholds: { checks: ['rate==1'], http_req_failed: ['rate==0'], iterations: ['count==1'] },
 };
 
 function expect(value, name, predicate) {
@@ -20,7 +20,7 @@ function create(sku, destination, status) {
     const id = response.json('orderId');
     const duplicate = submit(token, sku, destination);
     expect(duplicate, 'idempotent response', r => r.status === 202 && r.json('orderId') === id);
-    const view = awaitOrder(id, status);
+    const view = awaitOrder(id, status, 60);
     expect(view, `reached ${status}`, v => v !== null);
     return id;
 }

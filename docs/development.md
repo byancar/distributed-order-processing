@@ -34,3 +34,30 @@ docker compose -f compose.yaml -f compose.api.yaml run --rm --build claude updat
 ```
 
 Keep keys outside the checkout. Run docs-check after updates. Agents require no Docker socket. Testcontainers uses the local socket from the tests container.
+
+## Releases
+
+The first release is version 0.1.0. Releases follow semantic versioning. A tag such as v0.1.0 must match the version in the root Maven POM, module parents and CHANGELOG.md.
+
+Check the version locally using `make release-check TAG=v0.1.0` or the equivalent Docker command. Push an annotated tag after reviewing and committing the version changes.
+
+```sh
+docker compose run --rm --build --entrypoint python docs-check tools/release.py v0.1.0
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
+
+The Release workflow validates the version and runs the CI verification job, including integration tests, smoke tests and the database audit. It then publishes a versioned container image to GitHub Container Registry (GHCR) and creates a GitHub Release with the four executable JARs and SHA256SUMS.
+
+To run an available release image, check out the corresponding tag and use its image with Compose.
+
+```sh
+git checkout v0.1.0
+export APP_IMAGE=ghcr.io/byancar/distributed-order-processing:v0.1.0
+docker compose pull orders inventory shipping carrier
+docker compose up --no-build -d --wait orders inventory shipping carrier prometheus
+```
+
+New GHCR packages initially have private visibility. The package owner can enable public downloads in the package settings. Alternatively, sign in to GHCR with an account and token authorized to read the package. The tagged source remains buildable with the usual Compose command.
+
+Verify downloaded JARs using `sha256sum -c SHA256SUMS`. Keep the Docker image tied to its release tag and digest. Update the changelog and all Maven versions before the next release.
