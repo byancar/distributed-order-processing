@@ -15,6 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
+/**
+ * Coordinates the dispatch Saga through durable order transitions and the transactional outbox.
+ * Cached order views are used only for status queries.
+ */
 @Service
 public class OrderService {
     private record OrderRow(View view, String request, UUID reservationId) {}

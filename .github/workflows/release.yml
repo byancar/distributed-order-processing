@@ -72,9 +72,10 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE"
-          digest=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
-          printf '\n## Container registry\n\n- Docker image %s\n- Image digest %s\n' "$IMAGE" "$digest" >> dist/release-notes.md
+          docker push "$IMAGE" 2>&1 | tee "$RUNNER_TEMP/ghcr-push.log"
+          digest=$(sed -nE 's/.*digest: (sha256:[[:xdigit:]]{64}).*/\1/p' "$RUNNER_TEMP/ghcr-push.log" | tail -n 1)
+          test -n "$digest"
+          printf '\n## Container registry\n\n- Docker image %s\n- Image digest %s@%s\n' "$IMAGE" "${IMAGE%:*}" "$digest" >> dist/release-notes.md
           docker logout ghcr.io
       - name: Document release downloads
         env:
