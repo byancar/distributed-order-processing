@@ -1,0 +1,51 @@
+x-docs: &docs
+  build: ./docker/docs
+  working_dir: /project
+  volumes:
+    - .:/project:ro
+
+x-agent: &agent
+  profiles: [tools]
+  build: ./docker/agents
+  working_dir: /project
+  stdin_open: true
+  tty: true
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  volumes:
+    - .:/project:ro
+    - ./docs:/project/docs
+    - ./README.md:/project/README.md
+
+services:
+  docs:
+    <<: *docs
+    ports: ["127.0.0.1:8000:8000"]
+    command: [mkdocs, serve, -a, "0.0.0.0:8000"]
+  docs-check:
+    <<: *docs
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes:
+      - .:/project:ro
+      - ./site:/project/site
+    profiles: [tools]
+    entrypoint: [python, tools/docs.py]
+    command: [check]
+  codex:
+    <<: *agent
+    entrypoint: [sh, /entrypoint.sh, codex]
+    volumes:
+      - .:/project:ro
+      - ./docs:/project/docs
+      - ./README.md:/project/README.md
+      - codex-home:/home/node
+  claude:
+    <<: *agent
+    entrypoint: [sh, /entrypoint.sh, claude]
+    volumes:
+      - .:/project:ro
+      - ./docs:/project/docs
+      - ./README.md:/project/README.md
+      - claude-home:/home/node
+volumes:
+  codex-home:
+  claude-home:

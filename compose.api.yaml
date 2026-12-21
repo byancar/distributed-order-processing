@@ -1,0 +1,12 @@
+services:
+  codex:
+    secrets: [openai]
+    environment: { API_MODE: "1" }
+  claude:
+    secrets: [anthropic]
+    environment: { API_MODE: "1" }
+secrets:
+  openai:
+    environment: OPENAI_API_KEY
+  anthropic:
+    environment: ANTHROPIC_API_KEY

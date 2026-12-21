@@ -1,0 +1,8 @@
+.localtest/
+.env
+.env.*
+!.env.example
+site/*
+!site/.gitkeep
+__pycache__/
+*.log

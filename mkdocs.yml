@@ -1,0 +1,22 @@
+site_name: Distributed Order Processing
+site_dir: /tmp/order-site
+theme:
+  name: material
+  features: [navigation.indexes, navigation.top, search.highlight]
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - scheme: slate
+      primary: indigo
+      toggle: { icon: material/weather-sunny, name: Light mode }
+plugins: [search]
+markdown_extensions:
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+validation:
+  links:
+    anchors: warn
