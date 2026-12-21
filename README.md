@@ -2,6 +2,8 @@
 
 A distributed order processing system for logistics, covering order acceptance, warehouse inventory reservation and shipment dispatch with an orchestrated Saga.
 
+[Project documentation](https://byancar.github.io/distributed-order-processing/) · [Releases](https://github.com/byancar/distributed-order-processing/releases)
+
 ## Implemented features
 
 - Three Java 25 / Spring Boot 3.5 microservices and a persistent carrier simulator.

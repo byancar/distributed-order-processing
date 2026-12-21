@@ -24,6 +24,8 @@ Run from the repository root with Linux containers. GNU Make is optional. On Win
 
 Preview at http://localhost:8000. Static output is site/generated.
 
+The [public documentation](https://byancar.github.io/distributed-order-processing/) is built from the same MkDocs configuration and deployed automatically by GitHub Actions when documentation changes reach `main`.
+
 AGENTS.md guides both agents. Login once using the selected provider. Separate named volumes persist credentials. Agents edit Markdown and MkDocs navigation while the rest of the checkout is read-only. Review permissions and diffs.
 
 For optional API billing, supply OPENAI_API_KEY or ANTHROPIC_API_KEY through a runtime secret.

@@ -1,8 +1,12 @@
 site_name: Distributed Order Processing
+site_url: https://byancar.github.io/distributed-order-processing/
+site_description: A Docker-first distributed logistics system with Java, Kafka and PostgreSQL.
+repo_url: https://github.com/byancar/distributed-order-processing
+repo_name: byancar/distributed-order-processing
 site_dir: /tmp/order-site
 theme:
   name: material
-  features: [navigation.indexes, navigation.top, search.highlight]
+  features: [navigation.indexes, navigation.top, search.highlight, content.code.copy]
   palette:
     - scheme: default
       primary: indigo
@@ -31,6 +35,7 @@ nav:
       - decisions/009-performance-testing.md
       - decisions/010-docker-first-development.md
 markdown_extensions:
+  - attr_list
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
