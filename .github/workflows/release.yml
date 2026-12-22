@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check Maven version and changelog
+      - name: Check Gradle version and changelog
         run: python3 tools/release.py "$GITHUB_REF_NAME"
 
   verify:

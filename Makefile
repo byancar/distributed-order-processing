@@ -8,7 +8,7 @@ help:
 	@echo "codex-login claude-login docs-update AGENT=codex or claude"
 	@echo "infra app test test-integration test-smoke test-load test-stress audit observability full"
 	@echo "token (JWT bearer token, TOKEN_SUBJECT=developer TOKEN_TTL_SECONDS=3600)"
-	@echo "release-check TAG=v0.1.0"
+	@echo "release-check TAG=v0.2.0"
 up:
 	docker compose up --build -d
 down logs ps:

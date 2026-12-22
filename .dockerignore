@@ -2,6 +2,8 @@
 .env*
 .localtest
 site
+**/.gradle
+**/build
 **/target
 performance/results
 dist

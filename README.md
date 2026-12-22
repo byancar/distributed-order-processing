@@ -12,7 +12,7 @@ A distributed order processing system for logistics, covering order acceptance, 
 - Retry with exponential backoff and jitter, Dead Letter Queues (DLQ), and carrier reconciliation after uncertain responses.
 - Flyway migrations, OpenTelemetry traces, Jaeger and Prometheus metrics.
 - JWT bearer authentication and interactive Swagger/OpenAPI documentation.
-- JUnit, Testcontainers, Grafana k6 smoke and load tests, GitHub Actions CI, and a Docker/Makefile workflow.
+- Gradle multi-project build with a pinned Wrapper, JUnit, Testcontainers, k6, GitHub Actions CI and Docker/Makefile tooling.
 
 ## Minimum requirements
 
@@ -29,7 +29,7 @@ These are local development sizing estimates. The initial full verification used
 - Git to clone the repository, and internet access for the initial image and dependency downloads.
 - Available local ports 8000, 8080–8083, 9090 and 16686.
 
-Docker supplies Java, Maven, PostgreSQL, Kafka, Redis, k6 and Python. GNU Make and an HTTP client such as curl are optional host tools.
+Docker supplies Java, Gradle, PostgreSQL, Kafka, Redis, k6 and Python. GNU Make and an HTTP client such as curl are optional host tools.
 
 ## Quick start
 
@@ -148,6 +148,18 @@ Orders orchestrates the Saga through Kafka. The transactional outbox and durable
 Each application owns its PostgreSQL database and role within the local PostgreSQL instance.
 Inside each service, presentation adapters call transactional application services, which coordinate domain rules
 and infrastructure repositories. See the [layered architecture](docs/architecture.md#service-layers).
+
+## Build with Gradle
+
+Docker Compose builds all six Java modules using the pinned Gradle Wrapper. For a direct build,
+use JDK 21 to run Gradle with a JDK 25 toolchain (see [development](docs/development.md)).
+
+```sh
+./gradlew build
+```
+
+On Windows use `gradlew.bat build`. The four executable Spring Boot JARs are generated under each
+application module's `build/libs/` directory.
 
 ## Tests and validation
 

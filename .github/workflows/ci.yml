@@ -19,9 +19,11 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "25"
-          cache: maven
-      - run: mvn -B verify
+          java-version: |
+            25
+            21
+          cache: gradle
+      - run: ./gradlew --no-daemon --console=plain build
         env:
           REQUIRE_DOCKER_TESTS: "true"
       - run: docker compose run --rm --build docs-check check

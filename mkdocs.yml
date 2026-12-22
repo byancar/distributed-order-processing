@@ -36,6 +36,7 @@ nav:
       - decisions/010-docker-first-development.md
       - decisions/011-layered-services.md
       - decisions/012-api-authentication.md
+      - decisions/013-gradle-build.md
 markdown_extensions:
   - attr_list
   - pymdownx.superfences:

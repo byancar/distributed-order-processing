@@ -14,7 +14,7 @@ Java 25 · Spring Boot · Kafka · PostgreSQL · Redis · Docker Compose
 - Retries with backoff, dead letter queues and carrier reconciliation for recovery.
 - OpenTelemetry, Jaeger and Prometheus for observability.
 - JWT bearer authentication and interactive OpenAPI documentation.
-- JUnit, Testcontainers, k6 smoke and load tests, and GitHub Actions for verification.
+- Gradle Wrapper, JUnit, Testcontainers, k6 smoke and load tests, and GitHub Actions for verification.
 
 ## Quick start
 

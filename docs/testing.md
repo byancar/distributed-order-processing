@@ -7,7 +7,7 @@ docker compose run --rm -e PROFILE=normal load --summary-export=/results/summary
 docker compose exec -T postgres sh /reconcile.sh
 ```
 
-JUnit and Mockito exercise input rules, JWT validation and carrier reconciliation. Testcontainers exercise PostgreSQL, Kafka and Redis, concurrent keys, last-unit contention, multi-line rejection, duplicate delivery, DLQ and shipping retries. The tests container requires a Docker socket.
+The tests container runs `./gradlew build` using the Java 25 toolchain. JUnit and Mockito exercise input rules, JWT validation and carrier reconciliation. Testcontainers exercise PostgreSQL, Kafka and Redis, concurrent keys, last-unit contention, multi-line rejection, duplicate delivery, DLQ and shipping retries. The tests container requires a Docker socket.
 
 The k6 smoke suite checks JWT enforcement, Swagger availability, readiness, dispatch, duplicate submission, insufficient stock, compensation, lost carrier response and key conflicts. The local k6 containers issue and renew bearer tokens using the signing key volume. An externally supplied API_TOKEN can also be passed to k6. The smoke suite uses one workflow iteration with a three-minute deadline and waits up to 60 seconds for each order outcome to allow Kafka consumer groups to recover after restart.
 

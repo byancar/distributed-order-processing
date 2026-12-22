@@ -1,0 +1,2 @@
+rootProject.name = 'distributed-order-processing'
+include 'messaging', 'security', 'orders', 'inventory', 'shipping', 'carrier'

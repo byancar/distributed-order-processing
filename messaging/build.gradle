@@ -1,0 +1,11 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api 'org.springframework.boot:spring-boot-starter-jdbc'
+    api 'org.springframework.kafka:spring-kafka'
+    api 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+    api 'io.opentelemetry:opentelemetry-api:1.51.0'
+    api 'org.springframework.boot:spring-boot-starter-actuator'
+}

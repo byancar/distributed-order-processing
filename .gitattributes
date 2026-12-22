@@ -1,5 +1,7 @@
 *.sh text eol=lf
 Makefile text eol=lf
+gradlew text eol=lf
+gradlew.bat text eol=crlf
 
 # Application source and tests are Java.
 *.java linguist-language=Java linguist-detectable=true -linguist-vendored -linguist-generated
@@ -12,3 +14,8 @@ docker/** -linguist-detectable
 performance/** -linguist-detectable
 tools/** -linguist-detectable
 Makefile -linguist-detectable
+*.gradle -linguist-detectable
+gradle.properties -linguist-detectable
+gradlew linguist-generated=true -linguist-detectable
+gradlew.bat linguist-generated=true -linguist-detectable
+gradle/wrapper/** linguist-generated=true -linguist-detectable

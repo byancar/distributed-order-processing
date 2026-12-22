@@ -6,6 +6,8 @@ site/*
 !site/.gitkeep
 __pycache__/
 *.log
+.gradle/
+**/build/
 **/target/
 dist/
 performance/results/*
