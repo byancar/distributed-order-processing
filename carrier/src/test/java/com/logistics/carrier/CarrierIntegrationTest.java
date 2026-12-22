@@ -16,11 +16,13 @@ import static org.assertj.core.api.Assertions.*;
 @SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)
 class CarrierIntegrationTest {
+    private static final String TEST_SECRET = UUID.randomUUID().toString() + UUID.randomUUID();
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.6");
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        registry.add("JWT_SECRET", () -> TEST_SECRET);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);

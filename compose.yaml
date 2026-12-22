@@ -24,6 +24,7 @@ x-application: &application
     dockerfile: docker/app/Dockerfile
     target: runtime
   restart: unless-stopped
+  volumes: [auth-key:/run/auth:ro]
   mem_limit: 768m
   healthcheck:
     test: [CMD, curl, -fsS, http://localhost:8080/actuator/health/readiness]
@@ -41,6 +42,26 @@ x-telemetry: &telemetry
   JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65 -XX:ActiveProcessorCount=4"
 
 services:
+  auth-init:
+    image: python:3.12-slim
+    entrypoint: [python, /tools/token.py]
+    command: [init, --shared]
+    volumes:
+      - auth-key:/run/auth
+      - ./tools/token.py:/tools/token.py:ro
+  token:
+    profiles: [tools]
+    image: python:3.12-slim
+    entrypoint: [python, /tools/token.py]
+    command: [issue]
+    environment:
+      TOKEN_SUBJECT: "${TOKEN_SUBJECT:-developer}"
+      TOKEN_TTL_SECONDS: "${TOKEN_TTL_SECONDS:-3600}"
+    volumes:
+      - auth-key:/run/auth:ro
+      - ./tools/token.py:/tools/token.py:ro
+    depends_on:
+      auth-init: {condition: service_completed_successfully}
   postgres:
     image: postgres:17.6
     environment:
@@ -95,6 +116,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       REDIS_HOST: redis
     depends_on:
+      auth-init: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
       kafka: {condition: service_healthy}
       redis: {condition: service_healthy}
@@ -109,6 +131,7 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/inventory
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on:
+      auth-init: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
       kafka: {condition: service_healthy}
       otel-collector: {condition: service_started}
@@ -123,6 +146,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       CARRIER_URL: http://carrier:8080
     depends_on:
+      auth-init: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
       kafka: {condition: service_healthy}
       carrier: {condition: service_healthy}
@@ -136,6 +160,7 @@ services:
       OTEL_SERVICE_NAME: carrier
       DATABASE_URL: jdbc:postgresql://postgres:5432/carrier
     depends_on:
+      auth-init: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
       otel-collector: {condition: service_started}
     ports: ["127.0.0.1:8083:8080"]
@@ -172,6 +197,7 @@ services:
     image: grafana/k6:1.3.0
     volumes:
       - ./performance:/scripts:ro
+      - auth-key:/run/auth:ro
     command: [run, /scripts/smoke.js]
     depends_on:
       orders: {condition: service_healthy}
@@ -184,6 +210,7 @@ services:
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     volumes:
       - ./performance:/scripts:ro
+      - auth-key:/run/auth:ro
       - ./performance/results:/results
     entrypoint: [k6, run, /scripts/load.js]
     command: []
@@ -226,6 +253,7 @@ services:
       - ./mkdocs.yml:/project/mkdocs.yml
       - claude-home:/home/node
 volumes:
+  auth-key:
   codex-home:
   claude-home:
   postgres-data:

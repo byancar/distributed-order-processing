@@ -15,6 +15,7 @@
     </properties>
     <modules>
         <module>messaging</module>
+        <module>security</module>
         <module>orders</module>
         <module>inventory</module>
         <module>shipping</module>

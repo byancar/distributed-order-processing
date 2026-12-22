@@ -35,6 +35,7 @@ nav:
       - decisions/009-performance-testing.md
       - decisions/010-docker-first-development.md
       - decisions/011-layered-services.md
+      - decisions/012-api-authentication.md
 markdown_extensions:
   - attr_list
   - pymdownx.superfences:

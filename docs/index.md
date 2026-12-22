@@ -13,6 +13,7 @@ Java 25 · Spring Boot · Kafka · PostgreSQL · Redis · Docker Compose
 - Atomic stock reservations and ordered database locks for concurrency.
 - Retries with backoff, dead letter queues and carrier reconciliation for recovery.
 - OpenTelemetry, Jaeger and Prometheus for observability.
+- JWT bearer authentication and interactive OpenAPI documentation.
 - JUnit, Testcontainers, k6 smoke and load tests, and GitHub Actions for verification.
 
 ## Quick start
@@ -25,7 +26,7 @@ cd distributed-order-processing
 docker compose up --build -d --wait --wait-timeout 240
 ```
 
-The order API is available at `http://localhost:8080`. Run the smoke test to exercise the order lifecycle.
+The order API is available at `http://localhost:8080`. Obtain a JWT with `make token` or `docker compose run --rm -T token`, and authorize Swagger UI at `http://localhost:8080/swagger-ui.html`. Run the smoke test to exercise the order lifecycle.
 
 ```sh
 docker compose run --rm smoke

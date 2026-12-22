@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    Client -->|HTTP| Orders
+    Client -->|HTTP + JWT| Orders
     Orders --> Redis
     Orders --> O[(Orders DB)]
     Orders <--> Kafka
@@ -10,7 +10,7 @@ flowchart LR
     Kafka <--> Shipping
     Inventory --> I[(Inventory DB)]
     Shipping --> S[(Shipping DB)]
-    Shipping --> Carrier[Carrier simulator]
+    Shipping -->|HTTP + service JWT| Carrier[Carrier simulator]
     Carrier --> C[(Carrier DB)]
 ```
 
@@ -58,6 +58,17 @@ stock locks in SKU order, and shipping performs carrier HTTP calls between the s
 that claim and complete or reschedule a job.
 
 See [ADR 011](decisions/011-layered-services.md).
+
+## HTTP security
+
+The shared `security` library supplies Spring Security's stateless JWT resource server and a
+Bearer security scheme in OpenAPI. Docker Compose initializes a random signing key in a named
+volume. Applications mount the key read-only, and the local token command reads the same key.
+Shipping issues a short-lived token for each carrier request. HTTP authentication acts at the
+transport boundary before application services run. Kafka message processing and database
+transactions use their existing service boundaries.
+
+See [ADR 012](decisions/012-api-authentication.md) and [contracts](contracts.md).
 
 ## Saga
 

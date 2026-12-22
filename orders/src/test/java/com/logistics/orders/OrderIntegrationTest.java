@@ -3,6 +3,13 @@ package com.logistics.orders;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
+import com.logistics.security.JwtTokens;
+import java.time.Duration;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -27,8 +34,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class OrderIntegrationTest {
+    private static final String TEST_SECRET = UUID.randomUUID().toString() + UUID.randomUUID();
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.6");
     @Container
@@ -38,6 +47,7 @@ class OrderIntegrationTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        registry.add("JWT_SECRET", () -> TEST_SECRET);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
@@ -47,6 +57,34 @@ class OrderIntegrationTest {
     }
     @Autowired OrderService orders;
     @Autowired JdbcTemplate jdbc;
+    @Autowired MockMvc mvc;
+    @Autowired JwtTokens tokens;
+
+    @Test
+    void requiresBearerTokenAndPublishesSwaggerContract() throws Exception {
+        String body = "{\"items\":[{\"sku\":\"BOX\",\"quantity\":1}],\"destination\":\"DEPOT\"}";
+        String key = UUID.randomUUID().toString();
+        mvc.perform(post("/orders").header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/orders").header("Idempotency-Key", key)
+                        .header("Authorization", "Bearer invalid-token")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM orders WHERE idempotency_key = ?", Integer.class, key))
+                .isZero();
+        String authorization = "Bearer " + tokens.issue("developer", Duration.ofHours(1));
+        mvc.perform(post("/orders").header("Idempotency-Key", key)
+                        .header("Authorization", authorization)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.orderId").exists());
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/orders'].post").exists())
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
+        mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
+    }
 
     @Test
     void concurrentSubmissionsShareOneOrderAndOutboxRecord() throws Exception {

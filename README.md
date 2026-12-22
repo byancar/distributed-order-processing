@@ -11,6 +11,7 @@ A distributed order processing system for logistics, covering order acceptance, 
 - Transactional Outbox, durable idempotency, atomic stock reservations and Saga compensation.
 - Retry with exponential backoff and jitter, Dead Letter Queues (DLQ), and carrier reconciliation after uncertain responses.
 - Flyway migrations, OpenTelemetry traces, Jaeger and Prometheus metrics.
+- JWT bearer authentication and interactive Swagger/OpenAPI documentation.
 - JUnit, Testcontainers, Grafana k6 smoke and load tests, GitHub Actions CI, and a Docker/Makefile workflow.
 
 ## Minimum requirements
@@ -52,6 +53,9 @@ On Windows with Docker Engine in Ubuntu on WSL2, open the Ubuntu terminal and ru
 | http://localhost:8081/inventory | Available stock |
 | http://localhost:8082/actuator/health/readiness | Shipping readiness |
 | http://localhost:8083 | Carrier simulator |
+| http://localhost:8080/swagger-ui.html | Orders Swagger UI |
+| http://localhost:8081/swagger-ui.html | Inventory Swagger UI |
+| http://localhost:8083/swagger-ui.html | Carrier Swagger UI |
 | http://localhost:8000 | Documentation |
 | http://localhost:16686 | Jaeger |
 | http://localhost:9090 | Prometheus |
@@ -63,16 +67,35 @@ docker compose logs -f orders inventory shipping
 docker compose down
 ```
 
-Volumes preserve PostgreSQL and Kafka data between runs. Adding `-v` to `docker compose down` deletes local data and agent sessions.
+Volumes preserve PostgreSQL, Kafka and the JWT signing key between runs. Adding `-v` to `docker compose down` deletes local data, agent sessions and the signing key, invalidating existing tokens.
+
+## Authentication and Swagger
+
+Docker Compose creates a random signing key in the `auth-key` volume when the environment starts.
+Generate a developer bearer token from the same Compose project:
+
+```sh
+make token
+# Docker Compose equivalent
+docker compose run --rm -T token
+```
+
+Tokens expire after one hour by default. Set `TOKEN_SUBJECT` and `TOKEN_TTL_SECONDS` to customize
+the subject and lifetime, for example `TOKEN_TTL_SECONDS=1800 make token`. Copy the token into
+Swagger UI's **Authorize** dialog or send it in the `Authorization: Bearer <token>` header.
+OpenAPI JSON is available at `/v3/api-docs` on each service. Readiness, metrics and documentation
+are accessible for local operations. See [HTTP contracts](docs/contracts.md).
 
 ## Submit an order
 
 Run from a Bash or WSL shell.
 
 ```sh
+TOKEN=$(make token)
 curl -i http://localhost:8080/orders \
   -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: example-001' \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"items":[{"sku":"BOX","quantity":1}],"destination":"DEPOT-4"}'
 ```
 
@@ -80,7 +103,7 @@ The API returns HTTP 202 with an order ID. Copy that UUID into the variable belo
 
 ```sh
 ORDER_ID='replace-with-returned-uuid'
-curl "http://localhost:8080/orders/$ORDER_ID"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/orders/$ORDER_ID"
 ```
 
 The order reaches `DISPATCHED` on success, `REJECTED` for insufficient inventory, or `CANCELLED` after carrier refusal and compensation. An unresolved carrier outcome enters `MANUAL_REVIEW` and reconciliation continues automatically. Repeated submissions with the same idempotency key and equivalent payload return the original order ID.
@@ -120,6 +143,7 @@ Orders orchestrates the Saga through Kafka. The transactional outbox and durable
 | `shipping/` | Durable dispatch jobs, retries and carrier reconciliation |
 | `carrier/` | Simulated carrier with persistent idempotent shipment references |
 | `messaging/` | Shared event envelope, outbox relay, consumer deduplication and DLQ configuration |
+| `security/` | Shared JWT signing and verification, HTTP security configuration and OpenAPI documentation |
 
 Each application owns its PostgreSQL database and role within the local PostgreSQL instance.
 Inside each service, presentation adapters call transactional application services, which coordinate domain rules
@@ -166,4 +190,4 @@ Results are from the initial local WSL2 run. See the [testing strategy](docs/tes
 - [Docker and documentation maintenance](docs/development.md)
 - [Architecture decision records](docs/decisions/)
 
-The demo uses a single warehouse, simulated carrier, local database credentials and an unauthenticated API.
+The demo uses a single warehouse, simulated carrier, local database credentials and shared-key JWT authentication.

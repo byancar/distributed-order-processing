@@ -7,6 +7,7 @@
     </parent>
     <artifactId>inventory</artifactId>
     <dependencies>
+        <dependency><groupId>com.logistics</groupId><artifactId>security</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>com.logistics</groupId><artifactId>messaging</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>

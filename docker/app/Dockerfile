@@ -2,11 +2,13 @@ FROM maven:3.9.12-eclipse-temurin-25 AS build
 WORKDIR /workspace
 COPY pom.xml .
 COPY messaging/pom.xml messaging/
+COPY security/pom.xml security/
 COPY orders/pom.xml orders/
 COPY inventory/pom.xml inventory/
 COPY shipping/pom.xml shipping/
 COPY carrier/pom.xml carrier/
 COPY messaging/src messaging/src
+COPY security/src security/src
 COPY orders/src orders/src
 COPY inventory/src inventory/src
 COPY shipping/src shipping/src

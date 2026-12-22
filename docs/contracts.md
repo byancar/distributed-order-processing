@@ -1,5 +1,19 @@
 # Contracts
 
+## HTTP authentication
+
+Business routes require a signed HS256 JWT in the `Authorization: Bearer <token>` header.
+Missing, invalid, expired or wrong-audience tokens receive HTTP 401. The demo authenticates
+the token subject and grants authenticated subjects access to the business routes.
+
+Generate a local token using `make token` or `docker compose run --rm -T token` (default lifetime
+3,600 seconds). Shipping obtains a short-lived service token for each Carrier HTTP call.
+Swagger UI is available at `/swagger-ui.html` on ports 8080, 8081, 8082 and 8083, with JSON
+at `/v3/api-docs`. Use **Authorize** with the generated token.
+Swagger UI, OpenAPI, Actuator health, info and Prometheus endpoints are accessible for local operations.
+
+## Business endpoints
+
 | Endpoint | Behavior |
 | --- | --- |
 | POST /orders | 202 with orderId, PENDING and Location |
@@ -7,6 +21,7 @@
 | GET /inventory | Available stock |
 | GET /inventory/reservations/{orderId} | Reservation status and items |
 | GET /shipments/{reference} (carrier) | Persisted shipment outcome or 404 |
+| PUT /shipments/{reference} (carrier) | Idempotent submission or 409 for a conflicting destination |
 
 POST requires Idempotency-Key (1–200 characters). Equivalent requests return the original response. Changed requests with the same key return 409. Invalid input returns 400. Unknown IDs return 404. The demo uses a global key namespace.
 

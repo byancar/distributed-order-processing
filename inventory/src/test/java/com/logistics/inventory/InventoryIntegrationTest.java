@@ -34,6 +34,7 @@ import static org.awaitility.Awaitility.await;
 @SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)
 class InventoryIntegrationTest {
+    private static final String TEST_SECRET = UUID.randomUUID().toString() + UUID.randomUUID();
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.6");
     @Container
@@ -42,6 +43,7 @@ class InventoryIntegrationTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        registry.add("JWT_SECRET", () -> TEST_SECRET);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);

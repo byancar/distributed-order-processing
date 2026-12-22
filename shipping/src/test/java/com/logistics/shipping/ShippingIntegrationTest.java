@@ -29,6 +29,7 @@ import java.time.Duration;
 @SpringBootTest(properties = "SHIPPING_DELAY_MS=100")
 @Testcontainers(disabledWithoutDocker = true)
 class ShippingIntegrationTest {
+    private static final String TEST_SECRET = UUID.randomUUID().toString() + UUID.randomUUID();
     @Container
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.6");
     @Container
@@ -37,6 +38,7 @@ class ShippingIntegrationTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        registry.add("JWT_SECRET", () -> TEST_SECRET);
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
