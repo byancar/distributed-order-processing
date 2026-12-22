@@ -48,8 +48,9 @@ The `token` target prints a JWT for the current Compose project. Set `TOKEN_SUBJ
 `TOKEN_TTL_SECONDS` in the environment for a custom subject and lifetime.
 The signing key is created in the `auth-key` volume. For a direct JVM run, set `JWT_SECRET_FILE`
 to a key file outside the repository or supply `JWT_SECRET` containing at least 32 bytes.
-The CLI can initialize an external key file with `python tools/token.py init --key-file /path/to/key`
-and issue a token using the same file and the `issue` action.
+The CLI can initialize an external key file with `python tools/token_cli.py init --key-file /path/to/key`
+and issue a token using the same file and the `issue` action. Python tool filenames must be
+distinct from standard-library module names because the tools directory is first on `sys.path`.
 
 Preview at http://localhost:8000. Static output is site/generated.
 

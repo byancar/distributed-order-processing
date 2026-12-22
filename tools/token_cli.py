@@ -1,4 +1,8 @@
-"""Initialize the local signing key or issue a short-lived HTTP bearer token."""
+"""Initialize the local signing key or issue a short-lived HTTP bearer token.
+
+The filename must not shadow a Python standard-library module (such as token):
+the tools directory is first on sys.path when this file runs.
+"""
 import argparse
 import base64
 import hashlib

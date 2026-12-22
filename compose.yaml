@@ -44,22 +44,22 @@ x-telemetry: &telemetry
 services:
   auth-init:
     image: python:3.12-slim
-    entrypoint: [python, /tools/token.py]
+    entrypoint: [python, /tools/token_cli.py]
     command: [init, --shared]
     volumes:
       - auth-key:/run/auth
-      - ./tools/token.py:/tools/token.py:ro
+      - ./tools/token_cli.py:/tools/token_cli.py:ro
   token:
     profiles: [tools]
     image: python:3.12-slim
-    entrypoint: [python, /tools/token.py]
+    entrypoint: [python, /tools/token_cli.py]
     command: [issue]
     environment:
       TOKEN_SUBJECT: "${TOKEN_SUBJECT:-developer}"
       TOKEN_TTL_SECONDS: "${TOKEN_TTL_SECONDS:-3600}"
     volumes:
       - auth-key:/run/auth:ro
-      - ./tools/token.py:/tools/token.py:ro
+      - ./tools/token_cli.py:/tools/token_cli.py:ro
     depends_on:
       auth-init: {condition: service_completed_successfully}
   postgres:
