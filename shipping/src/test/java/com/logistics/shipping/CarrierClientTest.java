@@ -1,5 +1,6 @@
 package com.logistics.shipping;
 
+import com.logistics.shipping.infrastructure.CarrierClient;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import java.net.InetSocketAddress;

@@ -12,6 +12,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 import static org.assertj.core.api.Assertions.*;
+import com.logistics.inventory.application.InventoryService;
 import com.logistics.messaging.Envelope;
 import com.logistics.messaging.Envelope.Item;
 import com.logistics.messaging.Envelope.Payload;

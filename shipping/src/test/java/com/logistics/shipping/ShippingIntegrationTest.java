@@ -12,6 +12,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 import static org.assertj.core.api.Assertions.*;
+import com.logistics.shipping.application.ShippingJobs;
+import com.logistics.shipping.domain.ShippingModels.CarrierResult;
+import com.logistics.shipping.infrastructure.CarrierClient;
 import com.logistics.messaging.Envelope;
 import com.logistics.messaging.Envelope.Payload;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -48,7 +51,7 @@ class ShippingIntegrationTest {
     void lostResponseRetriesAndPublishesOnlyOneDefinitiveResult() {
         UUID order = UUID.randomUUID();
         when(carrier.reconcileOrSubmit(any(), any())).thenThrow(new IllegalStateException("timeout"))
-                .thenReturn(new CarrierClient.Result(order.toString(), "DISPATCHED", null));
+                .thenReturn(new CarrierResult(order.toString(), "DISPATCHED", null));
         Envelope command = Envelope.create("RequestShipment", order, 2, null,
                 new Payload(null, "DEPOT", UUID.randomUUID(), null, null));
         jobs.accept(command);

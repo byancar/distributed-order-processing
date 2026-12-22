@@ -1,4 +1,6 @@
-package com.logistics.orders;
+package com.logistics.orders.infrastructure;
+
+import com.logistics.orders.domain.OrderModels;
 
 import com.logistics.messaging.Json;
 import org.slf4j.Logger;

@@ -1,4 +1,6 @@
-package com.logistics.orders;
+package com.logistics.orders.presentation;
+
+import com.logistics.orders.application.OrderService;
 
 import com.logistics.messaging.Envelope;
 import com.logistics.messaging.Json;

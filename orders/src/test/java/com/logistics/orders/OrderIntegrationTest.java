@@ -16,9 +16,9 @@ import org.testcontainers.containers.GenericContainer;
 import com.logistics.messaging.Envelope;
 import com.logistics.messaging.Envelope.Item;
 import com.logistics.messaging.Envelope.Payload;
-import com.logistics.orders.OrderModels.Request;
-import com.logistics.orders.OrderModels.Status;
-import org.springframework.web.server.ResponseStatusException;
+import com.logistics.orders.domain.OrderModels.Request;
+import com.logistics.orders.domain.OrderModels.Status;
+import com.logistics.orders.application.OrderService;
 
 import java.util.List;
 import java.util.UUID;
@@ -64,7 +64,7 @@ class OrderIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox WHERE order_id = ?", Integer.class, id))
                 .isEqualTo(1);
         assertThatThrownBy(() -> orders.submit(key, new Request(List.of(new Item("BOX", 2)), "DEPOT")))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(OrderService.IdempotencyConflict.class);
     }
 
     @Test

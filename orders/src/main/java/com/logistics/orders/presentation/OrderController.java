@@ -1,6 +1,10 @@
-package com.logistics.orders;
+package com.logistics.orders.presentation;
 
-import com.logistics.orders.OrderModels.*;
+import com.logistics.orders.application.OrderService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.logistics.orders.domain.OrderModels.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,13 +24,22 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<Accepted> submit(@RequestHeader("Idempotency-Key") String key,
                                            @RequestBody Request request) {
-        Accepted accepted = service.submit(key, request);
+        Accepted accepted;
+        try {
+            accepted = service.submit(key, request);
+        } catch (OrderService.IdempotencyConflict ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage());
+        }
         return ResponseEntity.accepted().location(URI.create("/orders/" + accepted.orderId())).body(accepted);
     }
 
     @GetMapping("/{id}")
     public View get(@PathVariable UUID id) {
-        return service.get(id);
+        try {
+            return service.get(id);
+        } catch (OrderService.UnknownOrder ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
+        }
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

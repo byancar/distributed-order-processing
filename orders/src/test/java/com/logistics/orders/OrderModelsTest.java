@@ -1,7 +1,7 @@
 package com.logistics.orders;
 
 import com.logistics.messaging.Envelope.Item;
-import com.logistics.orders.OrderModels.Request;
+import com.logistics.orders.domain.OrderModels.Request;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.logistics.orders;
+package com.logistics.orders.domain;
 
 import com.logistics.messaging.Envelope.Item;
 

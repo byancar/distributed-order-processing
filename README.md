@@ -122,6 +122,8 @@ Orders orchestrates the Saga through Kafka. The transactional outbox and durable
 | `messaging/` | Shared event envelope, outbox relay, consumer deduplication and DLQ configuration |
 
 Each application owns its PostgreSQL database and role within the local PostgreSQL instance.
+Inside each service, presentation adapters call transactional application services, which coordinate domain rules
+and infrastructure repositories. See the [layered architecture](docs/architecture.md#service-layers).
 
 ## Tests and validation
 

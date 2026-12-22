@@ -1,4 +1,6 @@
-package com.logistics.shipping;
+package com.logistics.shipping.infrastructure;
+
+import com.logistics.shipping.domain.ShippingModels.CarrierResult;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -13,8 +15,6 @@ import java.util.UUID;
 
 @Component
 public class CarrierClient {
-    public record Result(String reference, String status, String reason) {}
-
     private final RestClient http;
 
     public CarrierClient(@Value("${CARRIER_URL:http://localhost:8083}") String baseUrl) {
@@ -24,17 +24,17 @@ public class CarrierClient {
         this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
-    public Result reconcileOrSubmit(UUID orderId, String destination) {
-        Result result;
+    public CarrierResult reconcileOrSubmit(UUID orderId, String destination) {
+        CarrierResult result;
         try {
-            result = http.get().uri("/shipments/{id}", orderId).retrieve().body(Result.class);
+            result = http.get().uri("/shipments/{id}", orderId).retrieve().body(CarrierResult.class);
         } catch (HttpClientErrorException.NotFound missing) {
             // The stable reference also protects against a lookup/submit race.
             result = http.put().uri("/shipments/{id}", orderId).body(Map.of("destination", destination))
-                    .retrieve().body(Result.class);
+                    .retrieve().body(CarrierResult.class);
         }
         if (result == null || !orderId.toString().equals(result.reference())
-                || (!"DISPATCHED".equals(result.status()) && !"REJECTED".equals(result.status()))) {
+                || !result.definitive()) {
             throw new IllegalStateException("Carrier did not provide a definitive outcome");
         }
         return result;

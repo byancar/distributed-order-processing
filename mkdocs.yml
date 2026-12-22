@@ -34,6 +34,7 @@ nav:
       - decisions/008-redis-caching.md
       - decisions/009-performance-testing.md
       - decisions/010-docker-first-development.md
+      - decisions/011-layered-services.md
 markdown_extensions:
   - attr_list
   - pymdownx.superfences:
